@@ -44,7 +44,7 @@ public class HttpRequestLoggingTest {
 	private static final String DOCSTRING_LOG_ENTRY = """
 			Docstring:
 			
-			```
+			```javascript
 			{
 			  username: 'user',
 			  password: 'password',

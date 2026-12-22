@@ -676,7 +676,7 @@ public class ReportPortalRunListener extends AbstractHttpFormatter<ReportPortalR
 		ofNullable(step.getTable()).ifPresent(table -> sendLog(stepId, "Table:\n\n" + formatDataTable(table.getRows()), LogLevel.INFO));
 		String docString = step.getDocString();
 		if (isNotBlank(docString)) {
-			sendLog(stepId, "Docstring:\n\n" + asMarkdownCode(step.getDocString()), LogLevel.INFO);
+			sendLog(stepId, "Docstring:\n\n" + asMarkdownCode(getDocStringLanguage(step), docString), LogLevel.INFO);
 		}
 	}
 

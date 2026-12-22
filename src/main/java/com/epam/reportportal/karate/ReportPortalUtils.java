@@ -53,6 +53,7 @@ import java.util.stream.Stream;
 
 import static com.epam.reportportal.utils.ParameterUtils.NULL_VALUE;
 import static java.util.Optional.ofNullable;
+import static org.apache.commons.lang3.StringUtils.isBlank;
 import static org.apache.commons.lang3.StringUtils.isNotBlank;
 
 /**
@@ -63,6 +64,22 @@ public class ReportPortalUtils {
 	 * Markdown template for rendering code blocks.
 	 */
 	public static final String MARKDOWN_CODE_PATTERN = "```\n%s\n```";
+	/**
+	 * Markdown template for rendering code blocks with a language marker.
+	 */
+	public static final String MARKDOWN_CODE_LANGUAGE_PATTERN = "```%s\n%s\n```";
+	/**
+	 * Code block language for JavaScript.
+	 */
+	public static final String LANGUAGE_JAVASCRIPT = "javascript";
+	/**
+	 * Code block language for XML.
+	 */
+	public static final String LANGUAGE_XML = "xml";
+	/**
+	 * Code block language for YAML.
+	 */
+	public static final String LANGUAGE_YAML = "yaml";
 	/**
 	 * Markdown template for rendering parameter tables.
 	 */
@@ -109,6 +126,7 @@ public class ReportPortalUtils {
 	private static final String PARAMETER_ITEMS_DELIMITER = ";";
 	private static final String KEY_VALUE_SEPARATOR = ":";
 	private static final Pattern CONSOLE_COLORS_PATTERN = Pattern.compile("\\u001B\\[[0-?]*[ -/]*[@-~]");
+	private static final Pattern JS_FUNCTION_PATTERN = Pattern.compile("function\\s*[\\w$]*\\s*\\(");
 	private static final String STEP_NAME_PART_SEPARATOR = " ";
 
 	private static final List<String> CODE_REF_PREFIXES_TO_REMOVE = List.of(
@@ -609,7 +627,62 @@ public class ReportPortalUtils {
 	 * @return Message to be sent to ReportPortal
 	 */
 	public static String asMarkdownCode(String code) {
-		return String.format(MARKDOWN_CODE_PATTERN, code);
+		return asMarkdownCode(null, code);
+	}
+
+	/**
+	 * Builds Markdown representation of some code or script with the given language to be logged to ReportPortal
+	 *
+	 * @param language Code block language, e.g. "javascript" or "xml", or null to omit it
+	 * @param code     Code or Script
+	 * @return Message to be sent to ReportPortal
+	 */
+	public static String asMarkdownCode(@Nullable String language, String code) {
+		if (isBlank(language)) {
+			return String.format(MARKDOWN_CODE_PATTERN, code);
+		}
+		return String.format(MARKDOWN_CODE_LANGUAGE_PATTERN, language.trim(), code);
+	}
+
+	/**
+	 * Detects the language of a step's Docstring, so it can be highlighted in a code block. Follows the way Karate evaluates
+	 * Docstrings: "yaml" steps are YAML, "eval" steps are JavaScript, "text" and "csv" steps are plain text, a Docstring which
+	 * starts with "&lt;" is XML, and a Docstring which starts with "{", "[" or a function declaration is a JavaScript
+	 * expression (Karate allows non-strict JSON, like unquoted keys and embedded expressions).
+	 *
+	 * @param step Karate step
+	 * @return Docstring language or null if it cannot be determined
+	 */
+	@Nullable
+	public static String getDocStringLanguage(@Nonnull Step step) {
+		String docString = step.getDocString();
+		if (isBlank(docString)) {
+			return null;
+		}
+		String keyword = step.getKeyword();
+		if (keyword != null) {
+			switch (keyword) {
+				case "text", "csv" -> {
+					return null;
+				}
+				case "yaml" -> {
+					return LANGUAGE_YAML;
+				}
+				case "eval" -> {
+					return LANGUAGE_JAVASCRIPT;
+				}
+				default -> {
+				}
+			}
+		}
+		String code = docString.trim();
+		if (code.startsWith("<")) {
+			return LANGUAGE_XML;
+		}
+		if (code.startsWith("{") || code.startsWith("[") || JS_FUNCTION_PATTERN.matcher(code).lookingAt()) {
+			return LANGUAGE_JAVASCRIPT;
+		}
+		return null;
 	}
 
 	/**
