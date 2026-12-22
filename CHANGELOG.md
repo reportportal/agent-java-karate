@@ -1,6 +1,8 @@
 # Changelog
 
 ## [Unreleased]
+### Changed
+- Docstring code blocks are logged with a language (`javascript`, `xml` or `yaml`) when it can be detected, to allow syntax highlighting, by @DzmitryHumianiuk
 
 ## [5.5.1]
 ### Fixed
